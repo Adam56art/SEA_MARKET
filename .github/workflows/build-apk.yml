@@ -1,1 +1,41 @@
 
+name: Build SEA MARKET APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract project
+        run: |
+          unzip -o SEA_MARKET_MVP_source.zip -d extracted
+          find extracted -name pubspec.yaml
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Build APK
+        run: |
+          cd extracted
+          PROJECT=$(find . -name pubspec.yaml -printf '%h\n' | head -1)
+          cd "$PROJECT"
+          flutter pub get
+          flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SEA-MARKET-APK
+          path: extracted/**/build/app/outputs/flutter-apk/app-release.apk
