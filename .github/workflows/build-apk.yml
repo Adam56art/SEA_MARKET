@@ -7,13 +7,24 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Extract project
         run: |
+          mkdir -p extracted
           unzip -o SEA_MARKET_MVP_source.zip -d extracted
-          find extracted -name pubspec.yaml
+
+      - name: Find Flutter project
+        run: |
+          PROJECT_DIR=$(dirname "$(find extracted -name pubspec.yaml -print -quit)")
+          if [ ! -f "$PROJECT_DIR/pubspec.yaml" ]; then
+            echo "Flutter project not found"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -26,12 +37,19 @@ jobs:
         with:
           channel: stable
 
+      - name: Generate Android files
+        run: |
+          cd "$PROJECT_DIR"
+          flutter create --platforms=android .
+
+      - name: Install dependencies
+        run: |
+          cd "$PROJECT_DIR"
+          flutter pub get
+
       - name: Build APK
         run: |
-          cd extracted
-          PROJECT=$(find . -name pubspec.yaml -printf '%h\n' | head -1)
-          cd "$PROJECT"
-          flutter pub get
+          cd "$PROJECT_DIR"
           flutter build apk --release
 
       - name: Upload APK
